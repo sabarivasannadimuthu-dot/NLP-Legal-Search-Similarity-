@@ -1,0 +1,69 @@
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+*.pem
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+
+# Temporary files
+*.log
+*.zip
+.DS_Store
+.models/legal_documents.csv
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+.env
+*.log
+
+data/raw/*
+!data/raw/.gitkeep
+
+models/*
+!models/.gitkeep
+
+reports/*
+!reports/.gitkeep
+
+.DS_Store
+
+# c given
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+*.pem
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+
+# Temporary files
+*.log
+*.zip
+.DS_Store

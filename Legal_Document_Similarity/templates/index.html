@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexiMatch AI | Legal Document Similarity Engine</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            200: '#bae0fd',
+                            300: '#7cc7fb',
+                            400: '#36a8f6',
+                            500: '#0c8de4',
+                            600: '#026fc2',
+                            700: '#03589e',
+                            800: '#074b82',
+                            900: '#0b3f6d',
+                            950: '#072747',
+                        },
+                        legal: {
+                            purple: '#7c3aed',
+                            indigo: '#6366f1',
+                            cyan: '#06b6d4',
+                            emerald: '#10b981',
+                            amber: '#f59e0b',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(71, 85, 105, 0.4);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-badge {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(14, 165, 233, 0.15) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .pulse-subtle {
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse-ring {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-legal-cyan flex items-center justify-center shadow-lg shadow-brand-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xl font-bold tracking-tight text-white">LexiMatch</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">NLP Engine</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Legal Document Similarity & Semantic Intelligence</p>
+                </div>
+            </div>
+
+            <!-- Status Indicator -->
+            <div class="hidden md:flex items-center space-x-6 text-xs text-slate-400">
+                <div class="flex items-center space-x-2">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span class="text-slate-300 font-medium" id="headerStatusText">Model Active: 21,073 Documents</span>
+                </div>
+                <div class="h-4 w-px bg-slate-800"></div>
+                <span class="font-mono text-slate-400">Word2Vec 300D + TF-IDF</span>
+                <a href="/docs" target="_blank" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition font-medium flex items-center space-x-1 border border-slate-700">
+                    <span>Swagger API</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <!-- Tab Navigation Bar -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-800/60">
+            <nav class="flex space-x-1 sm:space-x-4 py-2 overflow-x-auto" aria-label="Tabs">
+                <button onclick="switchTab('search')" id="tab-btn-search" class="tab-btn active px-3.5 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition bg-brand-600/20 text-brand-300 border border-brand-500/30">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <span>Clause Search Engine</span>
+                </button>
+
+                <button onclick="switchTab('compare')" id="tab-btn-compare" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    </svg>
+                    <span>Direct Clause Comparator</span>
+                </button>
+
+                <button onclick="switchTab('explorer')" id="tab-btn-explorer" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                    </svg>
+                    <span>Word2Vec Semantic Space</span>
+                </button>
+
+                <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span>Corpus Analytics & Stats</span>
+                </button>
+
+                <button onclick="switchTab('developer')" id="tab-btn-developer" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                    </svg>
+                    <span>VS Code & API Guide</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: CLAUSE SEARCH ENGINE -->
+        <!-- ========================================== -->
+        <section id="tab-content-search" class="tab-content space-y-6">
+            <!-- Hero Banner -->
+            <div class="glass-panel rounded-2xl p-6 sm:p-8 relative overflow-hidden border border-slate-800">
+                <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-brand-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 max-w-3xl">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+                        Legal Clause <span class="gradient-text">Semantic Similarity Engine</span>
+                    </h1>
+                    <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                        Input any contract clause, provision, or covenant. The NLP pipeline performs TF-IDF token weighting over a domain-tuned Word2Vec 300D embedding space, evaluating cosine similarity across <strong>21,073 legal contract clauses</strong> in real-time.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Query Input Box & Presets -->
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
+                <div class="flex items-center justify-between">
+                    <label for="clauseInput" class="text-sm font-semibold text-slate-200 flex items-center space-x-2">
+                        <span>Input Legal Clause to Match</span>
+                        <span class="text-xs font-normal text-slate-400">(Contract clauses, covenants, warranties, stipulations)</span>
+                    </label>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="clearSearchInput()" class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 transition">Clear</button>
+                        <span id="charCount" class="text-xs font-mono text-slate-400">0 characters</span>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <textarea id="clauseInput" rows="4" 
+                        class="w-full bg-slate-900/90 border border-slate-700 rounded-xl p-4 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition resize-y font-sans leading-relaxed"
+                        placeholder="e.g. The tenant shall pay the monthly rent to the landlord before the fifth day of every month..."></textarea>
+                </div>
+
+                <!-- Presets Quick-Pills -->
+                <div>
+                    <div class="text-xs font-medium text-slate-400 mb-2 flex items-center space-x-1">
+                        <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        <span>Try Sample Legal Clauses:</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2" id="presetButtons">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Search Controls Grid -->
+                <div class="pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                    <!-- Top K Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-300 mb-1">
+                            <span>Top Results (K):</span>
+                            <span id="topKValue" class="font-mono font-bold text-brand-400">5</span>
+                        </div>
+                        <input type="range" id="topKSlider" min="1" max="50" value="5" 
+                            class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500"
+                            oninput="document.getElementById('topKValue').innerText = this.value">
+                    </div>
+
+                    <!-- Min Similarity Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-300 mb-1">
+                            <span>Min Similarity Threshold:</span>
+                            <span id="thresholdValue" class="font-mono font-bold text-legal-cyan">0%</span>
+                        </div>
+                        <input type="range" id="thresholdSlider" min="0" max="95" value="0" step="5"
+                            class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+                            oninput="document.getElementById('thresholdValue').innerText = this.value + '%'">
+                    </div>
+
+                    <!-- Clause Type Filter -->
+                    <div>
+                        <label for="clauseTypeFilter" class="block text-xs text-slate-300 mb-1">Filter by Clause Type:</label>
+                        <select id="clauseTypeFilter" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                            <option value="">All Categories (21,073 Documents)</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Execute Button -->
+                <div class="flex justify-end pt-2">
+                    <button id="searchBtn" onclick="runSearch()" 
+                        class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-500 hover:from-brand-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 transition transform active:scale-95 flex items-center space-x-2">
+                        <svg id="searchIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <svg id="searchSpinner" class="hidden animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                        </svg>
+                        <span id="searchBtnText">Find Similar Legal Clauses</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- NLP Transparent Breakdown Panel (Appears after query) -->
+            <div id="nlpAnalysisPanel" class="hidden glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-legal-cyan"></span>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">NLP Token & Embedding Vector Breakdown</h3>
+                    </div>
+                    <span id="queryLatency" class="text-xs font-mono text-emerald-400">⚡ 4.2ms</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <span class="text-slate-400 block mb-1">Recognized Words & TF-IDF Weights:</span>
+                        <div id="recognizedTokensList" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block mb-1">Out-of-Vocabulary (OOV) Tokens:</span>
+                        <div id="oovTokensList" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Results Section -->
+            <div id="searchResultsSection" class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <h2 class="text-base font-bold text-white">Top Similar Legal Clauses</h2>
+                        <span id="resultsCountBadge" class="hidden text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0 results</span>
+                    </div>
+                    <div id="exportBtnGroup" class="hidden flex items-center space-x-2">
+                        <button onclick="exportResults('json')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center space-x-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            <span>JSON</span>
+                        </button>
+                        <button onclick="exportResults('csv')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center space-x-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            <span>CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="resultsEmptyState" class="glass-panel rounded-2xl p-12 text-center border border-slate-800/80">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-800/80 mx-auto flex items-center justify-center text-slate-500 mb-4 border border-slate-700/50">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-sm font-semibold text-slate-300">No Query Executed Yet</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1">Enter a legal clause above or click one of the preset legal templates to search the 21k legal documents corpus.</p>
+                </div>
+
+                <!-- Results List Container -->
+                <div id="resultsContainer" class="space-y-3">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: DIRECT CLAUSE COMPARATOR -->
+        <!-- ========================================== -->
+        <section id="tab-content-compare" class="tab-content hidden space-y-6">
+            <!-- Header -->
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+                <h2 class="text-xl font-bold text-white mb-1">Direct Pairwise <span class="gradient-text">Clause Comparator</span></h2>
+                <p class="text-xs sm:text-sm text-slate-400">
+                    Compare two specific clauses (e.g., standard template vs. counter-party markup, or two alternative provisions) to calculate semantic cosine similarity, vector distance, and token-level lexical overlap.
+                </p>
+                <!-- Quick Compare Presets -->
+                <div class="mt-4 pt-3 border-t border-slate-800/60 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium text-slate-400">Quick Test Pairs:</span>
+                    <button onclick="loadComparePreset('rent')" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Commercial Rent vs Payment Term</button>
+                    <button onclick="loadComparePreset('nda')" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Strict NDA vs Mutual NDA</button>
+                    <button onclick="loadComparePreset('salary')" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Base Salary vs Bonus Incentive</button>
+                    <button onclick="loadComparePreset('divergent')" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Indemnification vs Loan Interest (Unrelated)</button>
+                </div>
+            </div>
+
+            <!-- Two Columns for Clauses -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Clause A -->
+                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-400 flex items-center space-x-1.5">
+                            <span class="w-2 h-2 rounded-full bg-brand-400"></span>
+                            <span>Document A (Reference Clause)</span>
+                        </span>
+                        <span id="docAStats" class="text-xs font-mono text-slate-400">0 words</span>
+                    </div>
+                    <textarea id="compareDocA" rows="6" 
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition resize-y font-sans leading-relaxed"
+                        placeholder="Paste or write Document A..."></textarea>
+                </div>
+
+                <!-- Clause B -->
+                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center space-x-1.5">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            <span>Document B (Candidate Clause)</span>
+                        </span>
+                        <span id="docBStats" class="text-xs font-mono text-slate-400">0 words</span>
+                    </div>
+                    <textarea id="compareDocB" rows="6" 
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-y font-sans leading-relaxed"
+                        placeholder="Paste or write Document B..."></textarea>
+                </div>
+            </div>
+
+            <!-- Compare Action Button -->
+            <div class="flex justify-center">
+                <button onclick="runComparison()" 
+                    class="px-8 py-3 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-legal-cyan hover:from-brand-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-xl shadow-brand-500/20 transition transform active:scale-95 flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span>Compute Semantic Similarity & Overlap</span>
+                </button>
+            </div>
+
+            <!-- Comparison Results Card -->
+            <div id="compareResultsCard" class="hidden glass-panel rounded-2xl p-6 border border-slate-800 space-y-6">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block">Semantic Alignment Verdict</span>
+                        <h3 id="verdictTitle" class="text-xl font-bold text-white mt-1">Virtually Identical Legal Meaning</h3>
+                        <p id="verdictDesc" class="text-xs text-slate-400 mt-1 max-w-xl">Both clauses project highly correlated vector representations in the Word2Vec 300D embedding space.</p>
+                    </div>
+
+                    <!-- Big Circular Score Display -->
+                    <div class="flex items-center space-x-4">
+                        <div class="text-right">
+                            <span class="text-3xl font-extrabold font-mono text-brand-400" id="compareSimilarityPct">88.5%</span>
+                            <span class="block text-xs text-slate-400">Cosine Similarity</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="text-xs text-slate-400 block mb-1">Cosine Similarity</span>
+                        <span class="text-lg font-mono font-bold text-white" id="compareCosineScore">0.8850</span>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="text-xs text-slate-400 block mb-1">Cosine Distance</span>
+                        <span class="text-lg font-mono font-bold text-slate-300" id="compareCosineDist">0.1150</span>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="text-xs text-slate-400 block mb-1">Jaccard Token Overlap</span>
+                        <span class="text-lg font-mono font-bold text-legal-cyan" id="compareJaccard">42.8%</span>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="text-xs text-slate-400 block mb-1">Length Ratio (A/B)</span>
+                        <span class="text-lg font-mono font-bold text-indigo-400" id="compareLengthRatio">1.05x</span>
+                    </div>
+                </div>
+
+                <!-- Shared Legal Keywords -->
+                <div>
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Common Legal Keywords Detected:</h4>
+                    <div id="sharedKeywordsList" class="flex flex-wrap gap-1.5">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: WORD2VEC SEMANTIC EXPLORER -->
+        <!-- ========================================== -->
+        <section id="tab-content-explorer" class="tab-content hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+                <h2 class="text-xl font-bold text-white mb-1">Legal Word2Vec <span class="gradient-text">Semantic Vector Space</span></h2>
+                <p class="text-xs sm:text-sm text-slate-400">
+                    Query any legal word to inspect its closest semantic neighbors and cosine affinity inside the 300-dimensional vector space fine-tuned on legal contracts and judicial clauses.
+                </p>
+
+                <!-- Word Input -->
+                <div class="mt-4 flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="w2vWordInput" value="tenant"
+                        class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        placeholder="Enter a legal term (e.g., indemnity, breach, arbitration, tenant)...">
+
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-slate-400">Top N:</span>
+                        <select id="w2vTopN" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="15">15</option>
+                            <option value="20">20</option>
+                        </select>
+                    </div>
+
+                    <button onclick="runWordSimilarity()" 
+                        class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-medium text-sm transition flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <span>Explore Neighbors</span>
+                    </button>
+                </div>
+
+                <!-- Word Suggestions -->
+                <div class="mt-3 flex flex-wrap gap-1.5 items-center">
+                    <span class="text-xs text-slate-500 mr-1">Quick Terms:</span>
+                    <button onclick="exploreTerm('tenant')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">tenant</button>
+                    <button onclick="exploreTerm('indemnify')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">indemnify</button>
+                    <button onclick="exploreTerm('confidential')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">confidential</button>
+                    <button onclick="exploreTerm('salary')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">salary</button>
+                    <button onclick="exploreTerm('arbitration')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">arbitration</button>
+                    <button onclick="exploreTerm('termination')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">termination</button>
+                    <button onclick="exploreTerm('interest')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">interest</button>
+                    <button onclick="exploreTerm('damages')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">damages</button>
+                    <button onclick="exploreTerm('shares')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">shares</button>
+                </div>
+            </div>
+
+            <!-- Word Neighbors Results Grid -->
+            <div id="wordNeighborsContainer" class="space-y-3">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: CORPUS ANALYTICS & STATS -->
+        <!-- ========================================== -->
+        <section id="tab-content-analytics" class="tab-content hidden space-y-6">
+            <!-- 5 KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div class="glass-panel p-4 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1">Indexed Documents</span>
+                    <span class="text-2xl font-mono font-extrabold text-brand-400" id="kpiDocs">21,073</span>
+                    <span class="text-[11px] text-slate-500 block mt-1">Unique legal clauses</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1">Embedding Dim</span>
+                    <span class="text-2xl font-mono font-extrabold text-legal-cyan" id="kpiDims">300D</span>
+                    <span class="text-[11px] text-slate-500 block mt-1">Dense word vectors</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1">TF-IDF Vocabulary</span>
+                    <span class="text-2xl font-mono font-extrabold text-indigo-400" id="kpiVocab">13,339</span>
+                    <span class="text-[11px] text-slate-500 block mt-1">Fitted legal features</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1">Clause Categories</span>
+                    <span class="text-2xl font-mono font-extrabold text-legal-purple" id="kpiCategories">42</span>
+                    <span class="text-[11px] text-slate-500 block mt-1">Distinct clause types</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 block mb-1">Algorithm Scheme</span>
+                    <span class="text-base font-bold text-emerald-400 mt-1 block">Skip-gram W2V</span>
+                    <span class="text-[11px] text-slate-500 block">TF-IDF Weighted Average</span>
+                </div>
+            </div>
+
+            <!-- Distribution Chart -->
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+                <h3 class="text-base font-bold text-white mb-2">Legal Clause Categories Distribution</h3>
+                <p class="text-xs text-slate-400 mb-4">Frequency count of top legal clause classifications within the 21,073 indexed documents corpus.</p>
+                <div class="h-80 w-full">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Model Architecture Details Table -->
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+                <h3 class="text-base font-bold text-white mb-3">Model Architecture & Training Parameters</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left text-slate-300">
+                        <thead class="text-slate-400 uppercase bg-slate-900/80 border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">Parameter / Component</th>
+                                <th class="px-4 py-3">Configuration Value</th>
+                                <th class="px-4 py-3">Description & Rationale</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 font-mono">
+                            <tr>
+                                <td class="px-4 py-2.5 font-semibold text-slate-200">Word Embedding Base</td>
+                                <td class="px-4 py-2.5 text-brand-400">word2vec-google-news-300</td>
+                                <td class="px-4 py-2.5 text-slate-400 font-sans">Pretrained baseline embeddings transferred to legal domain</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-2.5 font-semibold text-slate-200">Fine-tuning Scheme</td>
+                                <td class="px-4 py-2.5 text-brand-400">Skip-Gram (SG=1), 20 Epochs</td>
+                                <td class="px-4 py-2.5 text-slate-400 font-sans">Window size 5, min_count 2 for legal vocabulary adaptation</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-2.5 font-semibold text-slate-200">Document Representation</td>
+                                <td class="px-4 py-2.5 text-brand-400">TF-IDF Weighted Centroid</td>
+                                <td class="px-4 py-2.5 text-slate-400 font-sans">Sums Word2Vec embeddings weighted by inverse document frequency</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-2.5 font-semibold text-slate-200">Similarity Metric</td>
+                                <td class="px-4 py-2.5 text-brand-400">Cosine Similarity</td>
+                                <td class="px-4 py-2.5 text-slate-400 font-sans">Measures directional angular affinity between 300-dimensional vectors</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-2.5 font-semibold text-slate-200">Precomputed Vectors Matrix</td>
+                                <td class="px-4 py-2.5 text-brand-400">(21073, 300) float32</td>
+                                <td class="px-4 py-2.5 text-slate-400 font-sans">Optimized normalized matrix multiplication achieving sub-5ms query response</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: VS CODE & API GUIDE -->
+        <!-- ========================================== -->
+        <section id="tab-content-developer" class="tab-content hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+                <h2 class="text-xl font-bold text-white mb-2">Developer & <span class="gradient-text">VS Code Guide</span></h2>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    Commands, shortcuts, and code snippets to run, inspect, and integrate this Legal Document Similarity Engine in Visual Studio Code and external clients.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Running in VS Code -->
+                <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
+                    <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                        <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>Commands for VS Code Terminal</span>
+                    </h3>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <span class="text-slate-400 block mb-1">1. Open Project Folder in VS Code:</span>
+                            <div class="relative group">
+                                <pre class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-brand-300 font-mono">code "c:\Users\acer\Downloads\ProITBridge\NLP\NLP chaapter 2 with projects\NLP (project 4 )document similarity\Legal_Document_Similarity"</pre>
+                                <button onclick="copySnippet(this)" class="absolute right-2 top-2 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px]">Copy</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-slate-400 block mb-1">2. Activate Virtual Environment (PowerShell):</span>
+                            <div class="relative group">
+                                <pre class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-brand-300 font-mono">.\.venv\Scripts\Activate.ps1</pre>
+                                <button onclick="copySnippet(this)" class="absolute right-2 top-2 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px]">Copy</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-slate-400 block mb-1">3. Start the FastAPI Web Server:</span>
+                            <div class="relative group">
+                                <pre class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-brand-300 font-mono">python -m uvicorn app:app --reload --host 127.0.0.1 --port 8000</pre>
+                                <button onclick="copySnippet(this)" class="absolute right-2 top-2 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px]">Copy</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-slate-400 block mb-1">4. Useful VS Code Shortcuts:</span>
+                            <ul class="list-disc list-inside space-y-1 text-slate-400">
+                                <li><code class="text-slate-200">Ctrl + `</code> : Toggle Integrated Terminal</li>
+                                <li><code class="text-slate-200">Ctrl + Shift + P</code> : Command Palette</li>
+                                <li><code class="text-slate-200">F5</code> : Start Debugging FastAPI</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Integration Snippets -->
+                <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
+                    <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                        <svg class="w-4 h-4 text-legal-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                        </svg>
+                        <span>Python Client Integration Snippet</span>
+                    </h3>
+
+                    <div class="relative group text-xs">
+                        <pre class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-slate-200 font-mono overflow-x-auto leading-relaxed">import requests
+
+url = "http://127.0.0.1:8000/api/search"
+payload = {
+    "clause_text": "Tenant shall pay monthly rent of $3,000.",
+    "top_k": 5
+}
+
+response = requests.post(url, json=payload)
+data = response.json()
+
+for match in data["results"]:
+    print(f"[{match['similarity_percentage']}%] {match['clause_type']}")
+    print(match['clause_text'])
+    print("-" * 50)</pre>
+                        <button onclick="copySnippet(this)" class="absolute right-2 top-2 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px]">Copy</button>
+                    </div>
+
+                    <!-- Curl example -->
+                    <div>
+                        <span class="text-xs text-slate-400 block mb-1">cURL Command:</span>
+                        <div class="relative group text-xs">
+                            <pre class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-indigo-300 font-mono overflow-x-auto">curl -X POST "http://127.0.0.1:8000/api/search" \
+     -H "Content-Type: application/json" \
+     -d '{"clause_text": "Executive base salary of $200,000 per year.", "top_k": 3}'</pre>
+                            <button onclick="copySnippet(this)" class="absolute right-2 top-2 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px]">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center space-x-2 text-xs">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">Copied to clipboard</span>
+        </div>
+    </div>
+
+    <!-- Application JavaScript Logic -->
+    <script>
+        // State
+        let currentSearchResults = [];
+        let clauseTypesCache = [];
+        let analyticsChart = null;
+
+        // Realistic Legal Presets
+        const PRESETS = [
+            {
+                name: "Rent & Lease Payment",
+                category: "payment",
+                text: "The tenant shall pay the monthly rent to the landlord before the fifth day of every month without deduction or offset."
+            },
+            {
+                name: "Confidentiality & NDA",
+                category: "Confidentiality",
+                text: "Each party agrees to hold the Confidential Information of the other party in strict confidence and not disclose such information to any third party."
+            },
+            {
+                name: "Director Indemnification",
+                category: "Indemnification",
+                text: "The Company shall indemnify, defend and hold harmless the Executive from and against any and all claims, liabilities, losses, damages, costs and expenses."
+            },
+            {
+                name: "Executive Base Salary",
+                category: "base-salary",
+                text: "The Executive shall receive an annual base salary of $350,000, payable in accordance with the standard payroll practices of the Company."
+            },
+            {
+                name: "Material Breach & Termination",
+                category: "Termination",
+                text: "Either party may terminate this Agreement immediately upon written notice if the other party commits a material breach and fails to cure within 30 days."
+            },
+            {
+                name: "Investment Restrictions",
+                category: "investments",
+                text: "Make any Investments, except Permitted Investments and direct obligations of the United States of America."
+            }
+        ];
+
+        // Comparison Presets
+        const COMPARE_PRESETS = {
+            rent: {
+                a: "Tenant agrees to timely pay to Landlord the Basic Rent on or before the first day of each calendar month during the Term.",
+                b: "The lessee shall pay the monthly rental amount to the lessor no later than the fifth business day of each month."
+            },
+            nda: {
+                a: "Recipient shall protect Confidential Information with the same degree of care it uses for its own confidential information, but in no event less than reasonable care.",
+                b: "The receiving party agrees to maintain in strict confidence and secrecy all proprietary trade secrets, business plans, and confidential data disclosed hereunder."
+            },
+            salary: {
+                a: "Company shall pay Executive an annual base salary of $250,000, subject to standard payroll withholdings and deductions.",
+                b: "In addition to base compensation, Executive shall be eligible to participate in the annual incentive bonus program based upon performance milestones."
+            },
+            divergent: {
+                a: "The Company agrees to indemnify and hold harmless the Indemnitee against any expenses, judgments, fines and settlements actually incurred.",
+                b: "The borrower shall pay interest on the outstanding principal balance of the loan at a fixed annual rate of five percent (5%)."
+            }
+        };
+
+        // Initialize on DOM load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPresetButtons();
+            loadClauseTypes();
+            loadAnalytics();
+            runWordSimilarity(); // default tenant
+
+            // Listeners
+            const clauseInput = document.getElementById('clauseInput');
+            clauseInput.addEventListener('input', (e) => {
+                document.getElementById('charCount').innerText = `${e.target.value.length} characters`;
+            });
+
+            // Key shortcut for search (Ctrl+Enter or Cmd+Enter)
+            clauseInput.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    runSearch();
+                }
+            });
+
+            // Default preset in search input
+            loadPreset(0);
+        });
+
+        // Tab Switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-brand-600/20', 'text-brand-300', 'border', 'border-brand-500/30');
+                btn.classList.add('text-slate-400');
+            });
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'bg-brand-600/20', 'text-brand-300', 'border', 'border-brand-500/30');
+                activeBtn.classList.remove('text-slate-400');
+            }
+
+            const activeContent = document.getElementById(`tab-content-${tabId}`);
+            if (activeContent) {
+                activeContent.classList.remove('hidden');
+            }
+
+            if (tabId === 'analytics' && !analyticsChart) {
+                renderAnalyticsChart();
+            }
+        }
+
+        // Render Preset Buttons
+        function renderPresetButtons() {
+            const container = document.getElementById('presetButtons');
+            container.innerHTML = PRESETS.map((p, idx) => `
+                <button onclick="loadPreset(${idx})" 
+                    class="text-xs px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 hover:border-brand-500/50 transition flex items-center space-x-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-brand-400"></span>
+                    <span>${p.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function loadPreset(index) {
+            const preset = PRESETS[index];
+            const input = document.getElementById('clauseInput');
+            input.value = preset.text;
+            document.getElementById('charCount').innerText = `${preset.text.length} characters`;
+        }
+
+        function clearSearchInput() {
+            const input = document.getElementById('clauseInput');
+            input.value = '';
+            document.getElementById('charCount').innerText = '0 characters';
+            input.focus();
+        }
+
+        // Load Clause Types for Filter
+        async function loadClauseTypes() {
+            try {
+                const res = await fetch('/api/clause-types');
+                if (!res.ok) return;
+                const data = await res.json();
+                clauseTypesCache = data.clause_types || [];
+
+                const select = document.getElementById('clauseTypeFilter');
+                select.innerHTML = '<option value="">All Categories (21,073 Documents)</option>' + 
+                    clauseTypesCache.map(ct => `<option value="${ct.name}">${ct.name} (${ct.count})</option>`).join('');
+            } catch (err) {
+                console.error("Failed to load clause types:", err);
+            }
+        }
+
+        // Run Semantic Search
+        async function runSearch() {
+            const text = document.getElementById('clauseInput').value.trim();
+            if (!text) {
+                showToast("Please enter a legal clause to search.");
+                return;
+            }
+
+            const topK = parseInt(document.getElementById('topKSlider').value);
+            const minSim = parseFloat(document.getElementById('thresholdSlider').value) / 100.0;
+            const clauseType = document.getElementById('clauseTypeFilter').value || null;
+
+            // UI Loading state
+            setSearchLoading(true);
+
+            try {
+                const startTime = performance.now();
+                const res = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        clause_text: text,
+                        top_k: topK,
+                        clause_type: clauseType,
+                        min_similarity: minSim
+                    })
+                });
+
+                const endTime = performance.now();
+                const latency = (endTime - startTime).toFixed(1);
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Search request failed");
+                }
+
+                const data = await res.json();
+                currentSearchResults = data.results || [];
+
+                // Render Token Breakdown
+                renderTokenBreakdown(data.tokens_analysis, latency);
+
+                // Render Results
+                renderSearchResults(currentSearchResults);
+
+            } catch (err) {
+                showToast(err.message || "An error occurred during search.");
+                console.error(err);
+            } finally {
+                setSearchLoading(false);
+            }
+        }
+
+        function setSearchLoading(isLoading) {
+            const btn = document.getElementById('searchBtn');
+            const icon = document.getElementById('searchIcon');
+            const spinner = document.getElementById('searchSpinner');
+            const btnText = document.getElementById('searchBtnText');
+
+            if (isLoading) {
+                icon.classList.add('hidden');
+                spinner.classList.remove('hidden');
+                btnText.innerText = "Searching Corpus...";
+                btn.disabled = true;
+                btn.classList.add('opacity-80', 'cursor-not-allowed');
+            } else {
+                icon.classList.remove('hidden');
+                spinner.classList.add('hidden');
+                btnText.innerText = "Find Similar Legal Clauses";
+                btn.disabled = false;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+            }
+        }
+
+        // Render NLP Token Breakdown
+        function renderTokenBreakdown(analysis, latency) {
+            const panel = document.getElementById('nlpAnalysisPanel');
+            if (!analysis) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            document.getElementById('queryLatency').innerText = `⚡ Latency: ${latency}ms`;
+
+            const knownList = document.getElementById('recognizedTokensList');
+            const oovList = document.getElementById('oovTokensList');
+
+            if (analysis.recognized_tokens && analysis.recognized_tokens.length > 0) {
+                knownList.innerHTML = analysis.recognized_tokens.map(t => `
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-indigo-950/70 text-indigo-200 border border-indigo-700/50" title="TF-IDF Weight: ${t.weight.toFixed(4)}">
+                        <span>${t.word}</span>
+                        <span class="ml-1 text-[9px] text-indigo-400 font-bold">${t.weight.toFixed(2)}</span>
+                    </span>
+                `).join('');
+            } else {
+                knownList.innerHTML = `<span class="text-slate-500 italic text-[11px]">No vocabulary tokens matched.</span>`;
+            }
+
+            if (analysis.oov_tokens && analysis.oov_tokens.length > 0) {
+                oovList.innerHTML = analysis.oov_tokens.map(t => `
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
+                        ${t}
+                    </span>
+                `).join('');
+            } else {
+                oovList.innerHTML = `<span class="text-emerald-400/80 text-[11px]">All terms found in Word2Vec vocabulary!</span>`;
+            }
+        }
+
+        // Render Search Results Cards
+        function renderSearchResults(results) {
+            const emptyState = document.getElementById('resultsEmptyState');
+            const container = document.getElementById('resultsContainer');
+            const countBadge = document.getElementById('resultsCountBadge');
+            const exportBtns = document.getElementById('exportBtnGroup');
+
+            if (!results || results.length === 0) {
+                emptyState.classList.remove('hidden');
+                container.innerHTML = '';
+                countBadge.classList.add('hidden');
+                exportBtns.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            countBadge.classList.remove('hidden');
+            countBadge.innerText = `${results.length} matches retrieved`;
+            exportBtns.classList.remove('hidden');
+
+            container.innerHTML = results.map((item, idx) => {
+                const score = item.similarity_percentage;
+                let colorClass = "text-emerald-400 border-emerald-500/40 bg-emerald-500/10";
+                let barColor = "bg-emerald-500";
+                if (score < 80 && score >= 65) {
+                    colorClass = "text-brand-300 border-brand-500/40 bg-brand-500/10";
+                    barColor = "bg-brand-500";
+                } else if (score < 65 && score >= 50) {
+                    colorClass = "text-amber-300 border-amber-500/40 bg-amber-500/10";
+                    barColor = "bg-amber-500";
+                } else if (score < 50) {
+                    colorClass = "text-slate-400 border-slate-600 bg-slate-800/60";
+                    barColor = "bg-slate-500";
+                }
+
+                return `
+                    <div class="glass-card rounded-2xl p-5 transition hover:shadow-xl space-y-3 relative group">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <!-- Left info: Rank and category -->
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                                    #${idx + 1}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                    ${escapeHtml(item.clause_type)}
+                                </span>
+                                <span class="text-xs text-slate-400 font-mono">Doc ID: ${item.document_id}</span>
+                            </div>
+
+                            <!-- Right: Similarity Score Badge -->
+                            <div class="flex items-center space-x-3">
+                                <div class="w-28 bg-slate-800 h-2 rounded-full overflow-hidden hidden sm:block">
+                                    <div class="${barColor} h-full rounded-full" style="width: ${score}%"></div>
+                                </div>
+                                <div class="px-3 py-1 rounded-xl border ${colorClass} font-mono font-bold text-sm">
+                                    ${score.toFixed(1)}% Match
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Clause Text -->
+                        <div class="bg-slate-950/60 rounded-xl p-4 border border-slate-800/80 text-xs sm:text-sm text-slate-200 font-sans leading-relaxed tracking-normal">
+                            ${escapeHtml(item.clause_text)}
+                        </div>
+
+                        <!-- Footer Details & Actions -->
+                        <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+                            <div class="flex items-center space-x-4">
+                                <span>Words: <strong class="text-slate-300">${item.totalword || item.totalwords || 0}</strong></span>
+                                <span>Letters: <strong class="text-slate-300">${item.totalletters || 0}</strong></span>
+                                <span>Cosine: <strong class="text-slate-300 font-mono">${(item.similarity_score || 0).toFixed(4)}</strong></span>
+                            </div>
+
+                            <div class="flex items-center space-x-2">
+                                <button onclick="copyText('${escapeForAttr(item.clause_text)}')" 
+                                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center space-x-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                                    <span>Copy</span>
+                                </button>
+                                <button onclick="sendToComparator('${escapeForAttr(item.clause_text)}')" 
+                                    class="px-2.5 py-1 rounded-lg bg-brand-600/30 hover:bg-brand-600/50 text-brand-200 border border-brand-500/40 transition flex items-center space-x-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                                    <span>Compare in Tab 2</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function sendToComparator(clauseText) {
+            document.getElementById('compareDocA').value = document.getElementById('clauseInput').value;
+            document.getElementById('compareDocB').value = clauseText;
+            switchTab('compare');
+            runComparison();
+        }
+
+        // Direct Clause Comparison
+        function loadComparePreset(key) {
+            const pair = COMPARE_PRESETS[key];
+            if (!pair) return;
+            document.getElementById('compareDocA').value = pair.a;
+            document.getElementById('compareDocB').value = pair.b;
+            runComparison();
+        }
+
+        async function runComparison() {
+            const docA = document.getElementById('compareDocA').value.trim();
+            const docB = document.getElementById('compareDocB').value.trim();
+
+            if (!docA || !docB) {
+                showToast("Please provide both Document A and Document B to compare.");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/compare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ doc_a: docA, doc_b: docB })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Comparison failed");
+                }
+
+                const data = await res.json();
+                renderComparisonResults(data);
+
+            } catch (err) {
+                showToast(err.message || "An error occurred during comparison.");
+                console.error(err);
+            }
+        }
+
+        function renderComparisonResults(data) {
+            const card = document.getElementById('compareResultsCard');
+            card.classList.remove('hidden');
+
+            const pct = data.similarity_percentage;
+            document.getElementById('compareSimilarityPct').innerText = `${pct.toFixed(1)}%`;
+            document.getElementById('compareCosineScore').innerText = data.cosine_similarity.toFixed(4);
+            document.getElementById('compareCosineDist').innerText = data.cosine_distance.toFixed(4);
+            document.getElementById('compareJaccard').innerText = `${(data.jaccard_similarity * 100).toFixed(1)}%`;
+            document.getElementById('compareLengthRatio').innerText = `${data.length_ratio.toFixed(2)}x`;
+
+            document.getElementById('verdictTitle').innerText = data.verdict_title;
+            document.getElementById('verdictDesc').innerText = data.verdict_description;
+
+            // Shared keywords
+            const kwList = document.getElementById('sharedKeywordsList');
+            if (data.shared_tokens && data.shared_tokens.length > 0) {
+                kwList.innerHTML = data.shared_tokens.map(token => `
+                    <span class="px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 border border-indigo-700 text-xs font-mono">
+                        ${escapeHtml(token)}
+                    </span>
+                `).join('');
+            } else {
+                kwList.innerHTML = `<span class="text-xs text-slate-500 italic">No exact common vocabulary terms found. Similarity is purely semantic.</span>`;
+            }
+
+            // Stats on text areas
+            document.getElementById('docAStats').innerText = `${data.doc_a_words} words, ${data.doc_a_chars} chars`;
+            document.getElementById('docBStats').innerText = `${data.doc_b_words} words, ${data.doc_b_chars} chars`;
+        }
+
+        // Word2Vec Explorer
+        function exploreTerm(term) {
+            document.getElementById('w2vWordInput').value = term;
+            runWordSimilarity();
+        }
+
+        async function runWordSimilarity() {
+            const word = document.getElementById('w2vWordInput').value.trim();
+            if (!word) return;
+            const topN = document.getElementById('w2vTopN').value;
+
+            try {
+                const res = await fetch(`/api/word-similarity?word=${encodeURIComponent(word)}&top_n=${topN}`);
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Word lookup failed");
+                }
+
+                const data = await res.json();
+                renderWordNeighbors(data);
+            } catch (err) {
+                showToast(err.message || "Word not found in Word2Vec legal vocabulary.");
+                console.error(err);
+            }
+        }
+
+        function renderWordNeighbors(data) {
+            const container = document.getElementById('wordNeighborsContainer');
+            if (!data.neighbors || data.neighbors.length === 0) {
+                container.innerHTML = `<div class="glass-panel p-6 rounded-xl text-center text-xs text-slate-400">No neighbors returned for "${escapeHtml(data.query_word)}"</div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                            <span>Semantic Neighbors for:</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 font-mono text-sm border border-brand-500/30 font-semibold">${escapeHtml(data.query_word)}</span>
+                        </h3>
+                        <span class="text-xs text-slate-400 font-mono">300D Space Affinity</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        ${data.neighbors.map((nb, idx) => {
+                            const pct = (nb.score * 100).toFixed(1);
+                            return `
+                                <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-xs font-mono font-bold text-slate-500">#${idx + 1}</span>
+                                        <span class="text-sm font-semibold text-slate-200 cursor-pointer hover:text-brand-300" onclick="exploreTerm('${escapeForAttr(nb.word)}')">
+                                            ${escapeHtml(nb.word)}
+                                        </span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-xs font-mono font-bold text-legal-cyan">${pct}%</span>
+                                        <div class="w-16 bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
+                                            <div class="bg-legal-cyan h-full rounded-full" style="width: ${pct}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Analytics
+        async function loadAnalytics() {
+            try {
+                const res = await fetch('/api/dataset-info');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (data.total_documents) document.getElementById('kpiDocs').innerText = data.total_documents.toLocaleString();
+                if (data.vector_dimensions) document.getElementById('kpiDims').innerText = `${data.vector_dimensions}D`;
+                if (data.unique_clause_types) document.getElementById('kpiCategories').innerText = data.unique_clause_types;
+                if (data.number_of_unique_words) document.getElementById('kpiVocab').innerText = data.number_of_unique_words.toLocaleString();
+            } catch (err) {
+                console.error("Failed to load analytics:", err);
+            }
+        }
+
+        async function renderAnalyticsChart() {
+            try {
+                const res = await fetch('/api/clause-types');
+                if (!res.ok) return;
+                const data = await res.json();
+                const types = (data.clause_types || []).slice(0, 16); // Top 16 for clean chart
+
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+                if (analyticsChart) analyticsChart.destroy();
+
+                analyticsChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: types.map(t => t.name),
+                        datasets: [{
+                            label: 'Number of Documents',
+                            data: types.map(t => t.count),
+                            backgroundColor: 'rgba(99, 102, 241, 0.65)',
+                            borderColor: 'rgba(99, 102, 241, 1)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                grid: { color: 'rgba(51, 65, 85, 0.3)' },
+                                ticks: { color: '#94a3b8', font: { family: 'Inter' } }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#94a3b8', font: { family: 'Inter' }, maxRotation: 45, minRotation: 45 }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Failed to render chart:", err);
+            }
+        }
+
+        // Export Results
+        function exportResults(format) {
+            if (!currentSearchResults || currentSearchResults.length === 0) return;
+
+            let content = '';
+            let mimeType = '';
+            let fileName = '';
+
+            if (format === 'json') {
+                content = JSON.stringify(currentSearchResults, null, 2);
+                mimeType = 'application/json';
+                fileName = `legal_similarity_results_${Date.now()}.json`;
+            } else if (format === 'csv') {
+                const headers = ['document_id', 'similarity_percentage', 'clause_type', 'totalwords', 'totalletters', 'clause_text'];
+                const rows = currentSearchResults.map(r => [
+                    r.document_id,
+                    r.similarity_percentage,
+                    `"${(r.clause_type || '').replace(/"/g, '""')}"`,
+                    r.totalword || r.totalwords || 0,
+                    r.totalletters || 0,
+                    `"${(r.clause_text || '').replace(/"/g, '""')}"`
+                ]);
+                content = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
+                mimeType = 'text/csv';
+                fileName = `legal_similarity_results_${Date.now()}.csv`;
+            }
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${currentSearchResults.length} results as ${format.toUpperCase()}`);
+        }
+
+        // Utility: Copy Snippet
+        function copySnippet(button) {
+            const pre = button.parentElement.querySelector('pre');
+            if (pre) {
+                navigator.clipboard.writeText(pre.innerText).then(() => {
+                    button.innerText = 'Copied!';
+                    setTimeout(() => button.innerText = 'Copy', 2000);
+                    showToast('Snippet copied to clipboard');
+                });
+            }
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Legal clause copied to clipboard');
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeForAttr(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\n/g, ' ')
+                .replace(/\r/g, '');
+        }
+    </script>
+</body>
+</html>

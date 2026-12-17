@@ -1,0 +1,12 @@
+{
+    "project_name": "Legal Document Similarity",
+    "algorithm": "Fine-tuned Word2Vec + TF-IDF Weighted Average",
+    "similarity_method": "Cosine Similarity",
+    "vector_size": 300,
+    "window_size": 5,
+    "word2vec_algorithm": "Skip-gram",
+    "number_of_documents": 21073,
+    "number_of_unique_words": 13339,
+    "number_of_epochs": 20,
+    "top_results_default": 5
+}
